@@ -4,7 +4,7 @@ import { Check, Circle, Star } from "lucide-react";
 
 import { Button } from "./global-components/ui/button";
 import { interFont, playfairFont } from "./layout";
-import NoWrap from "./global-components/NoWrap";
+import NoWrap from "./global-components/ui/NoWrap";
 
 export default function Landing() {
   return (

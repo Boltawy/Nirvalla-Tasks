@@ -12,7 +12,7 @@ import {
 import { loginFormData, tokenPayload } from "@/types";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { SubmitHandler, useForm } from "react-hook-form";
-import FloatingLabelInput from "./FloatingLabelInput";
+import FloatingLabelInput from "./ui/FloatingLabelInput";
 import { useContext, useState } from "react";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { motion } from "motion/react";

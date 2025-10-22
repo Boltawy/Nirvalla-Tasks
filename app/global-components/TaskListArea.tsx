@@ -10,8 +10,8 @@ import { Link, Plus } from "lucide-react";
 import { baseUrl } from "../../lib/constants";
 import { UserContext } from "../context/UserContext";
 import Image from "next/image";
-import NoWrap from "./NoWrap";
-import { interFont } from "../layout";
+import NoWrap from "./ui/NoWrap";
+import { If, Else, Then } from "react-if";
 import {
   DndContext,
   DragEndEvent,
@@ -19,7 +19,6 @@ import {
   DragOverlay,
   DragStartEvent,
   MouseSensor,
-  PointerSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -29,7 +28,6 @@ import {
   SortableContext,
 } from "@dnd-kit/sortable";
 import { createPortal } from "react-dom";
-import { list } from "postcss";
 import { TaskItem } from "./TaskItem";
 import { toast } from "sonner";
 import { useDraggable } from "react-use-draggable-scroll";
@@ -38,16 +36,8 @@ export default function TaskListArea() {
   const { token, userIsLoading } = useContext(UserContext);
   const [activeTasklist, setActiveTasklist] = useState<TaskList | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
-  // const [dragOverCount, setDragOverCount] = useState<number>(0);
 
-  const {
-    tasklists,
-    setTaskLists,
-    addTaskList,
-    updateTaskListName,
-    deleteTaskList,
-    updateTask,
-  } = useContext(tasklistContext);
+  const { tasklists, setTaskLists, addTaskList } = useContext(tasklistContext);
 
   const [isFetching, setIsFetching] = useState(false);
   const tasklistIds = useMemo(
@@ -94,7 +84,6 @@ export default function TaskListArea() {
       const [movedTaskList] = newTaskLists.splice(oldIndex, 1);
       newTaskLists.splice(newIndex, 0, movedTaskList);
       setTaskLists(newTaskLists);
-      // setDragOverCount(0);
       return localStorage.setItem("tasklists", JSON.stringify(newTaskLists)); //? When should I save to local storage
     }
 
@@ -117,28 +106,13 @@ export default function TaskListArea() {
       if (!removedTask) return;
       activeTasklist?.tasks.splice(overIndex, 0, removedTask);
 
-      // newTaskLists = newTaskLists.map((list: TaskList) => {
-      //   if (list._id === listId) {
-      //     const removedTask =list.tasks.splice(draggedTaskIndex, 1)[0];
-      //     if (!removedTask) return;
-      //     list.tasks.splice(overIndex, 0, tasks[draggedTaskIndex]);
-      //     return list;
-      //   }
-      //   return list;
-      // });
-
       setTaskLists(newTaskLists);
-      // setDragOverCount(0);
-      // console.log("Dragged a task over a task")
       return localStorage.setItem("tasklists", JSON.stringify(newTaskLists)); //? When should I save to local storage
     }
   };
 
   const handleDragOver = (event: DragOverEvent) => {
     //TODO Could use refactoring for readability.
-    // setDragOverCount((prev) => prev + 1);
-    // console.log(dragOverCount);
-    // if (dragOverCount > 10) return;
     const isDraggedATask = event.active?.data.current?.type === "task";
     const isOverATask = event.over?.data.current?.type === "task";
     const isDraggedATasklist = event.active?.data.current?.type === "tasklist";
@@ -203,7 +177,10 @@ export default function TaskListArea() {
         (task) => task._id == draggedTask._id
       );
 
-      const removedTaskArray = activeTaskTasklist.tasks.splice(draggedTaskIndex, 1);
+      const removedTaskArray = activeTaskTasklist.tasks.splice(
+        draggedTaskIndex,
+        1
+      );
       const removedTask = removedTaskArray?.[0];
       if (!removedTask || removedTask._id != draggedTask._id)
         return console.log("prevented a duplicate key error :D");
@@ -263,12 +240,11 @@ export default function TaskListArea() {
 
   return (
     <>
-      {userIsLoading || isFetching ? (
-        <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
-          <p>Loading...</p>
-        </div>
-      ) : (
-        <>
+      <If condition={userIsLoading || isFetching}>
+        <Then>
+          <LoadingScreen />
+        </Then>
+        <Else>
           <DndContext
             sensors={sensors}
             onDragStart={handleDragStart}
@@ -279,8 +255,8 @@ export default function TaskListArea() {
               items={tasklistIds}
               strategy={horizontalListSortingStrategy}
             >
-              {tasklists.length > 0 ? (
-                <>
+              <If condition={tasklists.length > 0}>
+                <Then>
                   <div
                     className=" h-screen bg-gray-100 flex flex-col flex-1 overflow-auto cursor-grab"
                     ref={scrollRef}
@@ -296,66 +272,86 @@ export default function TaskListArea() {
                       </Button>
                     </div>
                   </div>
-                </>
-              ) : (
-                <>
-                  <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
-                    <Image
-                      src="/Task-bro.svg"
-                      className="opacity-80"
-                      alt="nirvalla logo"
-                      width={400}
-                      height={400}
-                    />
-                    <h3
-                      className="text-3xl sm:text-3xl md:text-4xl lg:text-5xl pb-1 text-gray-700 text-center"
-                      // style={{ fontFamily: interFont.style.fontFamily }}
-                    >
-                      Welcome to <NoWrap className="">Nirvalla Tasks</NoWrap>
-                    </h3>
-                    <h4 className="pb-6 text-gray-600">
-                      Start organizing your life by creating your first
-                      Tasklist.
-                    </h4>{" "}
-                    <Button
-                      variant="medieum"
-                      size="lg"
-                      onClick={() => addTaskList({ isDefault: true })} //TODO assign list as default, Need to change context handler
-                    >
-                      <Plus />
-                      Add tasklist
-                    </Button>
-                    <Link
-                      href="https://storyset.com/work"
-                      className="absolute bottom-5 right-5 text-gray-300 hidden md:block"
-                    >
-                      illustration by Storyset
-                    </Link>
-                  </div>
-                </>
-              )}
-              {createPortal(
-                <DragOverlay>
-                  {activeTasklist && (
-                    <TaskColumn
-                      tasklist={activeTasklist}
-                      // className={"opacity-50"}
-                    />
-                  )}
-                  {activeTask && (
-                    <TaskItem
-                      task={activeTask}
-                      listId={activeTask.tasklistId}
-                      // className={"opacity-50"}
-                    />
-                  )}
-                </DragOverlay>,
-                document.body
-              )}
+                  <DragOverlayPortal
+                    activeTasklist={activeTasklist}
+                    activeTask={activeTask}
+                  />
+                </Then>
+                <Else>
+                  <CreateYourFirstTasklistScreen />
+                </Else>
+              </If>
             </SortableContext>
           </DndContext>
-        </>
-      )}
+        </Else>
+      </If>
     </>
   );
 }
+
+const CreateYourFirstTasklistScreen = () => {
+  const { addTaskList } = useContext(tasklistContext);
+  return (
+    <>
+      <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
+        <Image
+          src="/Task-bro.svg"
+          className="opacity-80"
+          alt="nirvalla logo"
+          width={400}
+          height={400}
+        />
+        <h3 className="text-3xl sm:text-3xl md:text-4xl lg:text-5xl pb-1 text-gray-700 text-center">
+          Welcome to <NoWrap className="">Nirvalla Tasks</NoWrap>
+        </h3>
+        <h4 className="pb-6 text-gray-600">
+          Start organizing your life by creating your first Tasklist.
+        </h4>{" "}
+        <Button
+          variant="medieum"
+          size="lg"
+          onClick={() => addTaskList({ isDefault: true })} //TODO assign list as default, Need to change context handler
+        >
+          <Plus />
+          Add tasklist
+        </Button>
+        <Link
+          href="https://storyset.com/work"
+          className="absolute bottom-5 right-5 text-gray-300 hidden md:block"
+        >
+          illustration by Storyset
+        </Link>
+      </div>
+    </>
+  );
+};
+
+const DragOverlayPortal = ({
+  activeTasklist,
+  activeTask,
+}: {
+  activeTasklist: TaskList | null;
+  activeTask: Task | null;
+}) => {
+  return (
+    <>
+      {createPortal(
+        <DragOverlay>
+          {activeTasklist && <TaskColumn tasklist={activeTasklist} />}
+          {activeTask && (
+            <TaskItem task={activeTask} listId={activeTask.tasklistId} />
+          )}
+        </DragOverlay>,
+        document.body
+      )}
+    </>
+  );
+};
+
+const LoadingScreen = () => {
+  return (
+    <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
+      <h1 className="text-4xl font-semibold text-gray-500">Loading...</h1>
+    </div>
+  );
+};
