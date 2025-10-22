@@ -7,7 +7,7 @@ import axios from "axios";
 import { tasklistContext } from "../context/TasklistContext";
 import { Button } from "@/app/global-components/ui/button";
 import { Link, Plus } from "lucide-react";
-import { baseUrl } from "../constants";
+import { baseUrl } from "../../lib/constants";
 import { UserContext } from "../context/UserContext";
 import Image from "next/image";
 import NoWrap from "./NoWrap";

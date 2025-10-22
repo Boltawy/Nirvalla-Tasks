@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "./ui/button";
 import Image from "next/image";
-import { baseUrl } from "../constants";
+import { baseUrl } from "../../lib/constants";
 
 export default function OAuthMenu() {
   return (

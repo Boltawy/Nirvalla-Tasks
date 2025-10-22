@@ -18,11 +18,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/app/global-components/ui/dropdown-menu";
-import type { TaskList, Task } from "../../types";
+import type { TaskList } from "../../types";
 import { TaskItem } from "./TaskItem";
 import { tasklistContext } from "../context/TasklistContext";
 import {
-  horizontalListSortingStrategy,
   SortableContext,
   useSortable,
   verticalListSortingStrategy,

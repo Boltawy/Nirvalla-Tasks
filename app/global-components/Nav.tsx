@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { tasklistContext } from "../context/TasklistContext";
 import axios from "axios";
-import { baseUrl } from "../constants";
+import { baseUrl } from "../../lib/constants";
 
 import {
   Tooltip,

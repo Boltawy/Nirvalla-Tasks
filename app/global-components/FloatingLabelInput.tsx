@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useIsMobile } from "./ui/use-mobile";
+import { useIsMobile } from "../../lib/use-mobile";
 
 export interface FloatingLabelInputProps {
   label: string;

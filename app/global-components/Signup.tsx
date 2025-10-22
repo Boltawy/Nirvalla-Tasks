@@ -18,7 +18,7 @@ import { CircleAlert, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import axios from "axios";
-import { baseUrl } from "../constants";
+import { baseUrl } from "../../lib/constants";
 import OAuthMenu from "./OAuthMenu";
 import { UserContext } from "../context/UserContext";
 export function Signup({}) {
