@@ -1,22 +1,15 @@
 "use client";
 
 import { TaskColumn } from "./TasklistColumn";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import type { TaskList, Task } from "../../types";
-import axios from "axios";
 import { tasklistContext } from "../context/TasklistContext";
 import { Button } from "@/app/global-components/ui/button";
-import { Link, Plus } from "lucide-react";
-import { baseUrl } from "../../lib/constants";
-import { UserContext } from "../context/UserContext";
-import Image from "next/image";
-import NoWrap from "./ui/NoWrap";
-import { If, Else, Then } from "react-if";
+import { Plus } from "lucide-react";
 import {
   DndContext,
   DragEndEvent,
   DragOverEvent,
-  DragOverlay,
   DragStartEvent,
   MouseSensor,
   TouchSensor,
@@ -27,19 +20,15 @@ import {
   horizontalListSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
-import { createPortal } from "react-dom";
-import { TaskItem } from "./TaskItem";
 import { toast } from "sonner";
 import { useDraggable } from "react-use-draggable-scroll";
+import DragOverlayPortal from "../global-components/DragOverlayPortal";
 
-export default function TaskListArea() {
-  const { token, userIsLoading } = useContext(UserContext);
+export default function TasklistArea() {
   const [activeTasklist, setActiveTasklist] = useState<TaskList | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
-
   const { tasklists, setTaskLists, addTaskList } = useContext(tasklistContext);
 
-  const [isFetching, setIsFetching] = useState(false);
   const tasklistIds = useMemo(
     () => tasklists.map((tasklist: TaskList) => tasklist._id),
     [tasklists]
@@ -204,154 +193,45 @@ export default function TaskListArea() {
     })
   );
 
-  const fetchData = async () => {
-    setIsFetching(true);
-    try {
-      const {
-        data: { data },
-      } = await axios.get(`${baseUrl}/sync`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const lists = data.populatedLists;
-      setTaskLists(lists);
-      localStorage.setItem("tasklists", JSON.stringify(lists));
-    } catch (err) {
-      //TODO handle error on error fetching
-      console.error("Failed to fetch tasks", err);
-    } finally {
-      setIsFetching(false);
-    }
-  };
-
   const scrollRef = useRef<HTMLDivElement>(null);
   const { events } = useDraggable(scrollRef, {
     isMounted: !!scrollRef.current,
     applyRubberBandEffect: true,
   });
-  useEffect(() => {
-    if (token && !userIsLoading) fetchData();
-    else {
-      const savedTaskLists = localStorage.getItem("tasklists");
-      if (savedTaskLists) {
-        setTaskLists(JSON.parse(savedTaskLists));
-      }
-    }
-  }, [userIsLoading]);
 
   return (
     <>
-      <If condition={userIsLoading || isFetching}>
-        <Then>
-          <LoadingScreen />
-        </Then>
-        <Else>
-          <DndContext
-            sensors={sensors}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragOver={handleDragOver}
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragOver={handleDragOver}
+      >
+        <SortableContext
+          items={tasklistIds}
+          strategy={horizontalListSortingStrategy}
+        >
+          <div
+            className=" h-screen bg-gray-100 flex flex-col flex-1 overflow-auto cursor-grab"
+            ref={scrollRef}
+            {...events}
           >
-            <SortableContext
-              items={tasklistIds}
-              strategy={horizontalListSortingStrategy}
-            >
-              <If condition={tasklists.length > 0}>
-                <Then>
-                  <div
-                    className=" h-screen bg-gray-100 flex flex-col flex-1 overflow-auto cursor-grab"
-                    ref={scrollRef}
-                    {...events}
-                  >
-                    <div className="flex items-start gap-6 p-6 pt-24 min-w-max h-full overflow-x-auto select-none">
-                      {tasklists.map((tasklist: TaskList) => (
-                        <TaskColumn key={tasklist._id} tasklist={tasklist} />
-                      ))}
-                      <Button variant="outline" onClick={() => addTaskList()}>
-                        <Plus />
-                        Add tasklist
-                      </Button>
-                    </div>
-                  </div>
-                  <DragOverlayPortal
-                    activeTasklist={activeTasklist}
-                    activeTask={activeTask}
-                  />
-                </Then>
-                <Else>
-                  <CreateYourFirstTasklistScreen />
-                </Else>
-              </If>
-            </SortableContext>
-          </DndContext>
-        </Else>
-      </If>
+            <div className="flex items-start gap-6 p-6 pt-24 min-w-max h-full overflow-x-auto select-none">
+              {tasklists.map((tasklist: TaskList) => (
+                <TaskColumn key={tasklist._id} tasklist={tasklist} />
+              ))}
+              <Button variant="outline" onClick={() => addTaskList()}>
+                <Plus />
+                Add tasklist
+              </Button>
+            </div>
+          </div>
+          <DragOverlayPortal
+            activeTasklist={activeTasklist}
+            activeTask={activeTask}
+          />
+        </SortableContext>
+      </DndContext>
     </>
   );
 }
-
-const CreateYourFirstTasklistScreen = () => {
-  const { addTaskList } = useContext(tasklistContext);
-  return (
-    <>
-      <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
-        <Image
-          src="/Task-bro.svg"
-          className="opacity-80"
-          alt="nirvalla logo"
-          width={400}
-          height={400}
-        />
-        <h3 className="text-3xl sm:text-3xl md:text-4xl lg:text-5xl pb-1 text-gray-700 text-center">
-          Welcome to <NoWrap className="">Nirvalla Tasks</NoWrap>
-        </h3>
-        <h4 className="pb-6 text-gray-600">
-          Start organizing your life by creating your first Tasklist.
-        </h4>{" "}
-        <Button
-          variant="medieum"
-          size="lg"
-          onClick={() => addTaskList({ isDefault: true })} //TODO assign list as default, Need to change context handler
-        >
-          <Plus />
-          Add tasklist
-        </Button>
-        <Link
-          href="https://storyset.com/work"
-          className="absolute bottom-5 right-5 text-gray-300 hidden md:block"
-        >
-          illustration by Storyset
-        </Link>
-      </div>
-    </>
-  );
-};
-
-const DragOverlayPortal = ({
-  activeTasklist,
-  activeTask,
-}: {
-  activeTasklist: TaskList | null;
-  activeTask: Task | null;
-}) => {
-  return (
-    <>
-      {createPortal(
-        <DragOverlay>
-          {activeTasklist && <TaskColumn tasklist={activeTasklist} />}
-          {activeTask && (
-            <TaskItem task={activeTask} listId={activeTask.tasklistId} />
-          )}
-        </DragOverlay>,
-        document.body
-      )}
-    </>
-  );
-};
-
-const LoadingScreen = () => {
-  return (
-    <div className="relative w-full h-screen flex flex-col justify-center gap-2 px-8 items-center overflow-hidden bg-gray-100">
-      <h1 className="text-4xl font-semibold text-gray-500">Loading...</h1>
-    </div>
-  );
-};

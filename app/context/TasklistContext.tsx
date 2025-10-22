@@ -3,6 +3,8 @@
 import { Task, TaskList } from "@/types";
 import { createContext, useContext, useState } from "react";
 import { UserContext } from "./UserContext";
+import axios from "axios";
+import { baseUrl } from "@/lib/constants";
 
 type TaskListContextType = {
   tasklists: TaskList[];
@@ -21,6 +23,7 @@ type TaskListContextType = {
     parentId?: string | null
   ) => void;
   findTaskInListById: (task: any, tasklist: TaskList) => Task | null;
+  fetchData: () => void;
 };
 
 type TaskListProviderProps = {
@@ -151,6 +154,28 @@ const TaskListProvider = ({ children }: TaskListProviderProps) => {
     return null;
   };
 
+  const { token, userIsLoading, setUserIsLoading } = useContext(UserContext);
+
+  const fetchData = async () => {
+    try {
+      if (!token) return;
+      setUserIsLoading(true);
+      const {
+        data: { data },
+      } = await axios.get(`${baseUrl}/sync`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const lists = data.populatedLists;
+      setTaskLists(lists);
+      localStorage.setItem("tasklists", JSON.stringify(lists));
+    } catch (err) {
+      //TODO handle error on error fetching
+      console.error("Failed to fetch tasks", err);
+    } finally {
+      setUserIsLoading(false);
+    }
+  };
+
   return (
     <tasklistContext.Provider
       value={{
@@ -166,6 +191,7 @@ const TaskListProvider = ({ children }: TaskListProviderProps) => {
         toggleTask,
         deleteTask,
         findTaskInListById,
+        fetchData,
       }}
     >
       {children}
