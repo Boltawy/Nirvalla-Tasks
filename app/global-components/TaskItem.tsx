@@ -166,7 +166,7 @@ export function TaskItem({
                     "bg-white p-2 rounded-lg border border-gray-200 hover:shadow-sm hover:border-gray-400/50 transition-shadow cursor-grab active:cursor-grabbing"
                   }
                 >
-                  <div className={"flex items-start gap-2"}>
+                  <div className={"flex items-center gap-2"}>
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <Checkbox
                         checked={task.completedAt !== null}
